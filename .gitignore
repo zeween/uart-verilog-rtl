@@ -1,0 +1,11 @@
+﻿work/
+*.wlf
+*.qdb
+*.qpg
+*.qtl
+*.mpf
+*.cr.mti
+transcript
+*.vcd
+*.log
+

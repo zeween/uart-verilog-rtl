@@ -1,0 +1,72 @@
+module FIFO#(
+    parameter B = 8 , W = 4 
+)(
+    input clk , rstn ,
+    input wr , rd,
+    input [B-1:0] Wdata,
+    output full , empty ,
+    output [B-1:0] Rdata
+);
+
+reg [B-1:0] array_reg [2**W-1:0];
+reg [W-1:0] w_ptr_reg,w_ptr_next,w_ptr_succ;
+reg [W-1:0] r_ptr_reg,r_ptr_next,r_ptr_succ;
+reg full_reg , full_next , empty_reg ,empty_next;
+wire wr_en;
+
+always @(posedge clk)
+    if (wr_en)
+        array_reg[w_ptr_reg] <= Wdata;
+    
+assign Rdata = array_reg[r_ptr_reg];
+assign wr_en = wr & ~full_reg;
+
+always @(posedge clk or negedge rstn) begin
+    if (!rstn) begin
+        w_ptr_reg <= 0;
+        r_ptr_reg <= 0;
+        full_reg <= 1'b0;
+        empty_reg <=1'b1;
+    end else begin
+        w_ptr_reg <= w_ptr_next;
+        r_ptr_reg <= r_ptr_next;
+        full_reg <= full_next;
+        empty_reg <= empty_next;
+    end
+end
+
+always @( *) begin
+    w_ptr_succ = w_ptr_reg + 1;
+    r_ptr_succ = r_ptr_reg + 1;
+    w_ptr_next = w_ptr_reg ;
+    r_ptr_next = r_ptr_reg ;
+    full_next = full_reg;
+    empty_next = empty_reg;
+
+    case ({wr,rd})
+        2'b01:// read
+              if (~empty_reg) begin
+                r_ptr_next = r_ptr_succ;
+                full_next = 1'b0;
+                if (r_ptr_succ == w_ptr_reg) begin
+                    empty_next = 1'b1;
+                end
+              end
+        2'b10: // write
+              if (~full_reg) begin
+                w_ptr_next = w_ptr_succ;
+                empty_next = 1'b0;
+                if (w_ptr_succ == r_ptr_reg) begin
+                    full_next = 1'b1;
+                end
+              end
+        2'b11:// write & read
+               begin
+                w_ptr_next = w_ptr_succ;
+                r_ptr_next = r_ptr_succ;
+               end
+    endcase
+end
+assign full = full_reg;
+assign empty = empty_reg;
+endmodule
